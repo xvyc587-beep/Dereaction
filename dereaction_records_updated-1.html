@@ -1,0 +1,581 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>DEREACTION | V 6.0</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+        body{min-height:100vh;background:#050505;display:flex;justify-content:center;align-items:center;font-family:'Courier New','SF Mono',monospace;padding:16px}
+        
+        .load-screen{position:fixed;top:0;left:0;width:100%;height:100%;background:#0a0f0c;display:flex;justify-content:center;align-items:center;z-index:1000;flex-direction:column;gap:24px}
+        .load-logo{font-size:1.8rem;font-weight:800;letter-spacing:6px;color:#e8e8e8;text-align:center;text-transform:uppercase;border-left:3px solid #0a0;padding-left:20px;background:linear-gradient(120deg,#e8e8e8,#88ffaa,#e8e8e8,#88ffaa);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:slowShine 2.2s ease infinite}
+        @keyframes slowShine{0%{background-position:0% 50%;opacity:0.8}50%{background-position:100% 50%;opacity:1}100%{background-position:0% 50%;opacity:0.8}}
+        .load-sub{font-size:0.65rem;color:#3c8a58;letter-spacing:3px;text-transform:uppercase}
+        .load-spinner{width:28px;height:28px;border:2px solid #1a3a2a;border-top:2px solid #0a0;border-radius:50%;animation:spin .6s linear infinite}
+        .load-bar{width:240px;height:2px;background:#1a2a1a;overflow:hidden}
+        .load-progress{width:0%;height:100%;background:linear-gradient(90deg,#1a6e32,#44ff77,#1a8a3a);animation:barGlow 1s ease infinite}
+        @keyframes barGlow{0%{filter:brightness(0.8)}100%{filter:brightness(1.4)}}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        
+        .app{width:100%;max-width:980px;background:#0b0b0b;border:1px solid #2a2a2a;padding:34px 26px 30px;position:relative;transition:box-shadow 0.2s ease}
+        .app.vignette-red{box-shadow:0 0 0 2px #6a0000,0 0 0 5px #ff3333,inset 0 0 40px rgba(255,0,0,0.3);border-color:#ff4444}
+        .app.vignette-green{box-shadow:0 0 0 2px #004422,0 0 0 5px #00ff88,inset 0 0 40px rgba(0,255,100,0.3);border-color:var(--theme-color,#00ff66)}
+        
+        h1{text-align:center;font-size:1.8rem;font-weight:800;letter-spacing:6px;color:#e0e0e0;text-transform:uppercase;border-bottom:2px solid #2a8a4a;padding-bottom:14px;margin-bottom:20px;font-family:'Courier New','SF Mono',monospace;text-shadow:0 0 5px #0a0;background:linear-gradient(120deg,#e0e0e0,#88ffaa);-webkit-background-clip:text;background-clip:text;color:transparent}
+        
+        .top-bar{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid #222}
+        .balance-display{background:#080808;border:1px solid #3a3a3a;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+        .balance-display:active{transform:scale(0.98)}
+        .balance-label{font-size:0.7rem;color:#888;letter-spacing:1px;text-transform:uppercase}
+        .balance-value{font-size:1rem;font-weight:700;color:#0c4;font-family:monospace}
+        .sound-toggle{background:#080808;border:1px solid #3a3a3a;color:#aaa;padding:10px 18px;cursor:pointer;font-size:0.85rem;font-family:monospace;text-transform:uppercase;letter-spacing:2px;transition:0.1s;text-align:center;width:100%}
+        .sound-toggle:active{transform:scale(0.98);background:#111;color:#ddd}
+        
+        .menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:32px 0;width:100%}
+        .menu-btn{padding:14px 18px;font-size:0.85rem;font-weight:700;cursor:pointer;background:#111;color:#ccc;border:1px solid #3a3a3a;text-transform:uppercase;letter-spacing:1px;font-family:monospace;transition:all 0.05s ease;text-align:center;min-width:0;word-break:break-word}
+        .menu-btn:active{transform:scale(0.96);background:#111;border-color:#3a3a3a;color:#ccc}
+        
+        .best-panel{background:#080808;border:2px solid #248a4c;text-align:center;padding:20px;margin-bottom:20px}
+        .best-label{font-size:0.65rem;color:#82daa2;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+        .best-digits{font-size:2.6rem;font-weight:800;color:#eaffe6;font-family:monospace}
+        .best-digits small{font-size:1rem;color:#9fffb0}
+        
+        .stats-panel{background:#0a120e;border:1px solid #2a6e3a;padding:14px;margin-bottom:20px;text-align:center}
+        .stats-label{font-size:0.65rem;color:#88ffaa;letter-spacing:1px;margin-bottom:5px}
+        .stats-value{font-size:1.4rem;font-weight:700;color:#eaffe6;font-family:monospace}
+        
+        .rank-section{margin:28px 0}
+        .rank-header{font-size:0.75rem;color:#9aefb0;letter-spacing:2px;margin-bottom:14px;border-left:4px solid #0a0;padding-left:16px;text-transform:uppercase;font-weight:bold}
+        .rank-table{background:#030705;border:1px solid #2a7642}
+        .rank-row{display:flex;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--theme-color,#1d402a);font-size:0.75rem}
+        .rank-header-row{font-size:0.65rem;border-bottom:2px solid var(--theme-color,#2aa655)}
+        .rank-col-rank{width:50px}
+        .rank-col-name{flex:1}
+        .rank-col-time{font-family:monospace}
+        
+        .tier-panel{background:#030a05;border:1px solid #2c8a4a;padding:20px;margin:24px 0}
+        .tier-title{font-size:0.7rem;color:#aaffcc;letter-spacing:3px;margin-bottom:16px;text-align:center;text-transform:uppercase}
+        .tier-grid{display:flex;flex-direction:column;gap:10px}
+        .tier-item{display:flex;justify-content:space-between;font-size:0.75rem;padding:8px 14px;border-left:3px solid #30c46a;background:#0a120e}
+        .tier-name{font-weight:800}
+        
+        .game-zone{background:#0a0f0c;min-height:420px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid #2a8e4a;transition:transform 0.05s ease}
+        .game-zone.click-feedback{transform:scale(0.98)}
+        .game-zone.red{background:#3a0303;border-color:#ff3333;box-shadow:inset 0 0 55px #aa0000}
+        .game-zone.green{background:#0a441a;border-color:#00ff88;box-shadow:inset 0 0 55px #00aa44,0 0 20px var(--theme-color,#00ff66)}
+        .game-zone.red-flash{background:#aa0000;border-color:#ff4444;transition:0.05s}
+        .game-message{font-size:1.3rem;color:#ddffdd;background:rgba(0,0,0,0.75);padding:16px 32px;letter-spacing:2px;font-weight:bold;text-align:center}
+        
+        .result-block{font-size:1.8rem;text-align:center;background:#020604;padding:20px;margin:20px 0;border:2px solid #2cb85c;color:#a2ffbb;font-family:monospace}
+        .result-block.glow{box-shadow:0 0 20px #0a0;border-color:#0a0}
+        
+        .hidden{display:none!important}
+        .footer-note{text-align:center;margin-top:24px;padding-top:16px;border-top:none;font-size:0.6rem;color:#3c8a58}
+        .author-line{text-align:center;font-size:0.55rem;color:#2e7046;margin-top:10px}
+        .rank-progress{background:#0a1a0a;padding:14px;margin-bottom:20px;border:1px solid #2a7642;text-align:center}
+        .rank-progress span{font-size:1.2rem;font-family:monospace}
+        .rank-name-display{font-size:1rem;margin-top:8px}
+        .calibration-info{background:#030a05;padding:14px;margin-bottom:20px;border-left:3px solid #0a0}
+        .modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;justify-content:center;align-items:center;z-index:300}
+        .modal-content{background:#0a120e;border:2px solid #2a8a4a;padding:28px;max-width:320px;width:90%;text-align:center}
+        .modal-content p{margin:15px 0;font-size:1rem}
+        .modal-close{background:#1a1a1a;border:1px solid #3a8a5a;padding:8px 20px;cursor:pointer;margin-top:12px}
+        .install-area{text-align:center;margin-top:16px}
+        .install-btn{background:#0a1a0a;border-color:#2a4a2a;color:#7a9a7a}
+        .toast-msg{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#0a1a0a;border:1px solid #2a8a4a;padding:8px 20px;font-family:monospace;font-size:0.8rem;z-index:400;white-space:nowrap}
+        .ranked-badge{background:#1a3a2a;border:1px solid #0a0;padding:4px 12px;font-size:0.65rem;margin-left:10px}
+        .rank-icon-display{font-size:3.1rem;margin-bottom:10px;line-height:1;text-align:center}
+
+        .shop-grid{display:grid;grid-template-columns:repeat(2, 1fr);gap:16px;margin:22px 0}
+        .shop-item{background:#070707;border:1px solid #2a2a2a;padding:14px}
+        .shop-color-preview{height:42px;border:1px solid #333;margin-bottom:12px}
+        .shop-name{font-size:0.78rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;font-weight:bold}
+        .shop-price{font-size:0.7rem;margin-bottom:12px}
+        .shop-btn{width:100%;padding:9px 10px;background:#101010;border:1px solid #3a3a3a;font-family:monospace;text-transform:uppercase;cursor:pointer}
+        .shop-btn:active{transform:scale(0.97)}
+
+        .quests-grid{display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:10px;margin:10px 0;width:100%}
+        .quest-item{background:#070707;border:1px solid #2a2a2a;padding:10px;display:flex;flex-direction:column;gap:5px;min-width:0}
+        .quest-name{font-size:0.75rem;letter-spacing:1px;text-transform:uppercase;font-weight:bold}
+        .quest-desc{font-size:0.65rem;color:#aaa}
+        .quest-progress{background:#1a1a1a;height:6px;border-radius:3px;overflow:hidden}
+        .quest-progress-fill{height:100%;width:0%;transition:width 0.2s ease}
+        .quest-reward{font-size:0.65rem;margin-top:2px}
+        .quest-status{font-size:0.65rem;color:#aaa;margin-top:2px}
+        .quest-btn{width:100%;padding:6px 8px;background:#101010;border:1px solid #3a3a3a;font-family:monospace;text-transform:uppercase;cursor:pointer;font-size:0.65rem;margin-top:4px}
+        .quest-btn:active{transform:scale(0.97)}
+        .quest-btn.completed{background:#1a3a1a}
+
+        .diff-buttons{display:flex;justify-content:center;gap:15px;margin:20px 0 10px}
+        .diff-btn{padding:8px 20px;font-size:0.75rem;font-weight:700;background:#111;color:#aaa;border:1px solid #3a3a3a;cursor:pointer;text-transform:uppercase;font-family:monospace;transition:all 0.1s ease}
+        .btn-row{display:flex;justify-content:center;gap:20px;margin:20px 0 0;flex-wrap:wrap}
+        .btn{padding:12px 28px;font-size:0.85rem;font-weight:700;cursor:pointer;background:#111;color:#ccc;border:1px solid #3a3a3a;text-transform:uppercase;letter-spacing:2px;font-family:monospace;transition:all 0.05s ease}
+        .btn:active{transform:scale(0.96);background:#111;color:#ccc;border-color:#3a3a3a}
+    
+.diff-btn.active{
+border-color:var(--theme-color,var(--theme-color,#00ff66))!important;
+color:var(--theme-color,var(--theme-color,#00ff66))!important;
+box-shadow:0 0 18px var(--theme-color,var(--theme-color,#00ff66))!important;
+background:#101010!important;
+}
+
+
+        @media (max-width: 640px){
+            .app{padding:22px 14px}
+            .menu-grid{grid-template-columns:1fr;gap:12px}
+            .menu-btn{width:100%;font-size:0.78rem;padding:12px}
+        }
+
+</style>
+</head>
+<body>
+<div id="loader" class="load-screen"><div class="load-logo">DEREACTION</div><div class="load-sub">precision training v6.0</div><div class="load-spinner"></div><div class="load-bar"><div id="loadFill" class="load-progress"></div></div></div>
+<div id="appRoot" class="app" style="display:none">
+    <h1>DEREACTION</h1>
+    
+    <div class="top-bar">
+        <div class="balance-display" id="balanceDisplay">
+            <span class="balance-label">COINS</span>
+            <span id="balanceValue" class="balance-value">0</span>
+        </div>
+        <button id="soundToggle" class="sound-toggle">SOUND ON</button>
+    </div>
+    
+    <div id="mainMenuBlock">
+        <div class="menu-grid">
+            <button id="toTraining" class="menu-btn">QUICK PLAY</button>
+            <button id="toRankedGame" class="menu-btn">RANKED GAME</button>
+            <button id="toStats" class="menu-btn">RECORDS</button>
+            <button id="toShop" class="menu-btn">SHOP</button>
+            <button id="toRankSystem" class="menu-btn">RANK INFO</button>
+            <button id="toQuests" class="menu-btn">QUESTS</button>
+        </div>
+        <div class="best-panel"><div class="best-label">personal best</div><div class="best-digits"><span id="pbMain">---</span> <small>ms</small></div></div>
+        <div id="pwaContainer" class="install-area" style="display:none"><button id="pwaBtn" class="btn install-btn">install application</button></div>
+        <div class="footer-note"></div><div class="author-line"></div>
+    </div>
+    
+    <div id="statsBlock" class="hidden">
+        <div class="stats-panel"><div class="stats-label">AVG REACTION (LAST 5)</div><div class="stats-value"><span id="avgReactionSpan">---</span> <small>ms</small></div></div>
+        <div class="rank-section"><div class="rank-header">personal records</div><div class="rank-table"><div class="rank-row rank-header-row"><span class="rank-col-rank">#</span><span class="rank-col-name">date</span><span class="rank-col-time">time (ms)</span></div><div id="personalList"></div></div></div>
+        <div class="tier-panel"><div class="tier-title">reaction tier system</div><div class="tier-grid">
+            <div class="tier-item"><span class="tier-name">10 LEVEL</span><span class="tier-time">≤ 120 ms</span></div>
+            <div class="tier-item"><span class="tier-name">9 LEVEL</span><span class="tier-time">121 – 160 ms</span></div>
+            <div class="tier-item"><span class="tier-name">8 LEVEL</span><span class="tier-time">161 – 200 ms</span></div>
+            <div class="tier-item"><span class="tier-name">7 LEVEL</span><span class="tier-time">201 – 250 ms</span></div>
+            <div class="tier-item"><span class="tier-name">6 LEVEL</span><span class="tier-time">251 – 350 ms</span></div>
+            <div class="tier-item"><span class="tier-name">5 LEVEL</span><span class="tier-time">> 350 ms</span></div>
+        </div></div>
+        <div class="btn-row"><button id="backToMain" class="btn">back to menu</button></div>
+    </div>
+    
+    <div id="trainingBlock" class="hidden">
+        <div id="reactionZone" class="game-zone"><div id="zoneMsg" class="game-message">click to start</div></div>
+        <div id="resultArea" class="hidden"><div id="resultDisplay" class="result-block">0.00 ms</div></div>
+        <div class="diff-buttons" id="difficultySelector">
+            <button data-diff="easy" class="diff-btn">EASY</button>
+            <button data-diff="normal" class="diff-btn">NORMAL</button>
+            <button data-diff="hardcore" class="diff-btn">HARDCORE</button>
+        </div>
+        <div class="btn-row"><button id="exitDrill" class="btn">exit training</button></div>
+    </div>
+    
+    <div id="rankSystemBlock" class="hidden">
+        <div class="best-panel"><div class="best-label">current rank</div><div id="rankIconDisplay" class="rank-icon-display">✦</div><div class="best-digits"><span id="currentRankDisplay">---</span></div><div class="rank-name-display" id="rankNameDisplay"></div></div>
+        <div class="stats-panel"><div class="stats-label">ELO POINTS</div><div class="stats-value"><span id="eloDisplay">0</span> <small>elo</small></div></div>
+        <div id="calibrationPanel" class="calibration-info"><div class="stats-label">CALIBRATION PROGRESS</div><div class="stats-value"><span id="calibrationGamesLeft">27</span> <small>games left</small></div></div>
+        <div class="rank-progress"><div class="stats-label">RANKS (ELO REQUIRED)</div><div id="rankTiersList"></div></div>
+        <div class="btn-row"><button id="backToMainFromRank" class="btn">back to menu</button></div>
+    </div>
+
+    <div id="shopBlock" class="hidden">
+        <div class="rank-section">
+            <div class="rank-header">color market</div>
+            <div id="shopGrid" class="shop-grid"></div>
+        </div>
+        <div class="btn-row"><button id="backToMainFromShop" class="btn">back to menu</button></div>
+    </div>
+
+    <div id="questsBlock" class="hidden">
+        <div class="rank-section">
+            <div class="rank-header">daily quests</div>
+            <div id="questsGrid" class="quests-grid"></div>
+        </div>
+        <div class="btn-row"><button id="backToMainFromQuests" class="btn">back to menu</button></div>
+    </div>
+</div>
+
+<script>
+// ========== ЗВУКОВОЙ ДВИЖОК ==========
+let audioCtx = null;
+let soundEnabled = true;
+function initAudio() { if (audioCtx) return; audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function playCustomSound(type) { if (!soundEnabled) return; if (!audioCtx || audioCtx.state !== 'running') return; try { const now = audioCtx.currentTime; if (type === 'click') { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 420; osc.type = 'triangle'; gain.gain.setValueAtTime(0.55, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07); osc.start(); osc.stop(now + 0.07); } else if (type === 'difficulty') { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 560; osc.type = 'sine'; gain.gain.setValueAtTime(0.45, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1); osc.start(); osc.stop(now + 0.1); } else if (type === 'gunshot') { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 100; osc.type = 'sawtooth'; gain.gain.setValueAtTime(1.0, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25); osc.start(); osc.stop(now + 0.25); const osc2 = audioCtx.createOscillator(); const gain2 = audioCtx.createGain(); osc2.connect(gain2); gain2.connect(audioCtx.destination); osc2.frequency.value = 200; osc2.type = 'square'; gain2.gain.setValueAtTime(0.2, now); gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.15); osc2.start(); osc2.stop(now + 0.15); const noise = audioCtx.createBufferSource(); const bufferSize = 4096; const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate); const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; noise.buffer = buffer; const noiseGain = audioCtx.createGain(); noise.connect(noiseGain); noiseGain.connect(audioCtx.destination); noiseGain.gain.setValueAtTime(0.42, now); noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12); noise.start(); noise.stop(now + 0.12); } else if (type === 'error') { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 220; osc.type = 'sawtooth'; gain.gain.setValueAtTime(0.9, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2); osc.start(); osc.stop(now + 0.2); const osc2 = audioCtx.createOscillator(); const gain2 = audioCtx.createGain(); osc2.connect(gain2); gain2.connect(audioCtx.destination); osc2.frequency.value = 330; osc2.type = 'square'; gain2.gain.setValueAtTime(0.25, now + 0.05); gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.25); osc2.start(now + 0.05); osc2.stop(now + 0.25); } else if (type === 'load_tick') { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 520; osc.type = 'sine'; gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03); osc.start(); osc.stop(now + 0.03); } else if (type === 'load_complete') { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 660; osc.type = 'sine'; gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4); osc.start(); osc.stop(now + 0.4); setTimeout(() => { if(!audioCtx) return; const osc2 = audioCtx.createOscillator(); const gain2 = audioCtx.createGain(); osc2.connect(gain2); gain2.connect(audioCtx.destination); osc2.frequency.value = 880; osc2.type = 'sine'; gain2.gain.setValueAtTime(0.2, now + 0.45); gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.85); osc2.start(now + 0.45); osc2.stop(now + 0.85); }, 400); } } catch(e) { console.warn("Sound error", e); } }
+function playRankUpSound() { if (!soundEnabled || !audioCtx) return; const now = audioCtx.currentTime; [220, 330, 440, 660].forEach((freq, i) => { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.type = 'triangle'; osc.frequency.value = freq; osc.connect(gain); gain.connect(audioCtx.destination); gain.gain.setValueAtTime(0.0001, now + i * 0.12); gain.gain.exponentialRampToValueAtTime(0.45, now + i * 0.12 + 0.03); gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.5); osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.55); }); }
+
+// ========== ЗАГРУЗЧИК ==========
+(function(){ const loader = document.getElementById('loader'); const fillBar = document.getElementById('loadFill'); const appRoot = document.getElementById('appRoot'); let startTime = Date.now(); const duration = 3000; let audioStarted = false; let lastPercent = 0; function updateProgress() { let elapsed = Date.now() - startTime; let percent = Math.min(100, (elapsed / duration) * 100); if (fillBar) fillBar.style.width = percent + '%'; if (!audioStarted && elapsed > 500) { initAudio(); audioStarted = true; } let percentFloor = Math.floor(percent / 10) * 10; if (percentFloor > lastPercent && percentFloor > 0 && percentFloor <= 100) { lastPercent = percentFloor; playCustomSound('load_tick'); } if (elapsed < duration) requestAnimationFrame(updateProgress); else { if (loader) { playCustomSound('load_complete'); loader.style.opacity = '0'; setTimeout(() => { loader.style.display = 'none'; if (appRoot) appRoot.style.display = 'block'; }, 200); } } } requestAnimationFrame(updateProgress); })();
+// ========== ОСНОВНАЯ ЛОГИКА ==========
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Глобальные переменные ---
+    let currentElo = 0, calibrationGamesPlayed = 0, isCalibrated = false, totalCoins = 0, bestTime = null, personalRecords = [], currentDifficulty = 'normal', gamePhase = 'idle', gameTimer = null, greenTimestamp = 0, isTrainingActive = false, lastReactions = [], isRankedMode = false, waitingStartTimestamp = 0;
+    let totalGamesPlayed = 0;
+    
+    // Новая шкала рангов (ELO)
+    const RANKS = [
+        { name: "1 LEVEL", minElo: 0 },
+        { name: "2 LEVEL", minElo: 200 },
+        { name: "3 LEVEL", minElo: 400 },
+        { name: "4 LEVEL", minElo: 600 },
+        { name: "5 LEVEL", minElo: 800 },
+        { name: "6 LEVEL", minElo: 1000 },
+        { name: "7 LEVEL", minElo: 1200 },
+        { name: "8 LEVEL", minElo: 1500 },
+        { name: "9 LEVEL", minElo: 1700 },
+        { name: "10 LEVEL", minElo: 2000 }
+    ];
+    const RANK_ICONS = {
+    '1 LEVEL':'➀︎',
+    '2 LEVEL':'➁︎',
+    '3 LEVEL':'➂︎',
+    '4 LEVEL':'➃︎',
+    '5 LEVEL':'➄︎',
+    '6 LEVEL':'➅︎',
+    '7 LEVEL':'➆︎',
+    '8 LEVEL':'➇︎',
+    '9 LEVEL':'➈︎',
+    '10 LEVEL':'➉︎'
+    };
+    
+    // Quests (12 штук)
+    const QUESTS = [
+        { id: 0, name: "BEGINNER", desc: "Play 10 games", target: 10, reward: 13, current: 0, completed: false },
+        { id: 1, name: "NOVICE", desc: "Play 20 games", target: 20, reward: 25, current: 0, completed: false },
+        { id: 2, name: "PRACTICING", desc: "Play 35 games", target: 35, reward: 40, current: 0, completed: false },
+        { id: 3, name: "DEDICATED", desc: "Play 50 games", target: 50, reward: 55, current: 0, completed: false },
+        { id: 4, name: "GRINDER", desc: "Play 75 games", target: 75, reward: 75, current: 0, completed: false },
+        { id: 5, name: "VETERAN", desc: "Play 100 games", target: 100, reward: 100, current: 0, completed: false },
+        { id: 6, name: "ELITE", desc: "Play 150 games", target: 150, reward: 125, current: 0, completed: false },
+        { id: 7, name: "MASTER", desc: "Play 200 games", target: 200, reward: 125, current: 0, completed: false },
+        { id: 8, name: "LEGEND", desc: "Play 300 games", target: 300, reward: 125, current: 0, completed: false },
+        { id: 9, name: "MYTHIC", desc: "Play 400 games", target: 400, reward: 150, current: 0, completed: false },
+        { id: 10, name: "TRANSCENDENT", desc: "Play 550 games", target: 550, reward: 175, current: 0, completed: false },
+        { id: 11, name: "ABSOLUTE", desc: "Play 750 games", target: 750, reward: 200, current: 0, completed: false }
+    ];
+    
+    const SHOP_COLORS = [
+{id:'toxic',name:'TOXIC GREEN',color:'#00ff66',price:0},
+{id:'blood',name:'BLOODY RED',color:'#ff2a2a',price:500},
+{id:'ice',name:'ICE BLUE',color:'#44ccff',price:100},
+{id:'violet',name:'VOID VIOLET',color:'#bb66ff',price:200},
+{id:'gold',name:'GOLD RUSH',color:'#ffcc22',price:250},
+{id:'orange',name:'BURN ORANGE',color:'#ff7b22',price:200},
+{id:'pink',name:'NEON PINK',color:'#ff4dc4',price:400},
+{id:'white',name:'WHITE STATIC',color:'#f2f2f2',price:800},
+{id:'cyan',name:'CYBER CYAN',color:'#00ffee',price:300},
+{id:'lava',name:'LAVA CORE',color:'#ff5522',price:300}
+];
+    let ownedThemes = JSON.parse(localStorage.getItem('cs2_owned_themes') || '["toxic"]');
+    let activeTheme = localStorage.getItem('cs2_active_theme') || 'toxic';
+    function getThemeData(id){ return SHOP_COLORS.find(c=>c.id===id) || SHOP_COLORS[0]; }
+
+    // --- Функции квестов и баланса ---
+    function loadQuests() {
+        let saved = localStorage.getItem('cs2_quests');
+        if(saved) {
+            try {
+                let savedQuests = JSON.parse(saved);
+                for(let i = 0; i < QUESTS.length; i++) {
+                    if(savedQuests[i]) {
+                        QUESTS[i].current = savedQuests[i].current;
+                        QUESTS[i].completed = savedQuests[i].completed;
+                    }
+                }
+            } catch(e) {}
+        }
+    }
+    function saveQuests() { localStorage.setItem('cs2_quests', JSON.stringify(QUESTS.map(q => ({ current: q.current, completed: q.completed })))); }
+    function updateQuestProgress(games) {
+        let anyCompleted = false;
+        for(let i = 0; i < QUESTS.length; i++) {
+            if(!QUESTS[i].completed) {
+                let newCurrent = Math.min(QUESTS[i].target, games);
+                if(newCurrent > QUESTS[i].current) {
+                    QUESTS[i].current = newCurrent;
+                    if(QUESTS[i].current >= QUESTS[i].target && !QUESTS[i].completed) {
+                        QUESTS[i].completed = true;
+                        totalCoins += QUESTS[i].reward;
+                        localStorage.setItem('cs2_coins', totalCoins);
+                        updateBalanceUI();
+                        showToast(`Quest completed! +${QUESTS[i].reward} coins`, true);
+                        playCustomSound('load_complete');
+                        anyCompleted = true;
+                    }
+                }
+            }
+        }
+        if(anyCompleted) { saveQuests(); renderQuests(); applyThemeColor(); } 
+        else { saveQuests(); }
+    }
+    function incrementGameCounter() { totalGamesPlayed++; localStorage.setItem('cs2_total_games', totalGamesPlayed); updateQuestProgress(totalGamesPlayed); }
+    function loadTotalGames() { let saved = localStorage.getItem('cs2_total_games'); if(saved) totalGamesPlayed = parseInt(saved); updateQuestProgress(totalGamesPlayed); }
+    function updateBalanceUI() { const span = document.getElementById('balanceValue'); if(span) span.innerText = totalCoins; }
+    function renderQuests() {
+        const container = document.getElementById('questsGrid');
+        if(!container) return;
+        const themeColor = getThemeData(activeTheme).color;
+        container.innerHTML = QUESTS.map(q => {
+            let percent = (q.current / q.target) * 100;
+            let statusText = q.completed ? "COMPLETED" : `${q.current}/${q.target}`;
+            let btnText = q.completed ? "CLAIMED" : "IN PROGRESS";
+            let btnClass = q.completed ? "quest-btn completed" : "quest-btn";
+            return `<div class="quest-item">
+                        <div class="quest-name" style="color:${themeColor}">${q.name}</div>
+                        <div class="quest-desc">${q.desc}</div>
+                        <div class="quest-progress"><div class="quest-progress-fill" style="width:${percent}%;background:${themeColor}"></div></div>
+                        <div class="quest-reward" style="color:${themeColor}">Reward: ${q.reward} coins</div>
+                        <div class="quest-status">${statusText}</div>
+                        <button class="${btnClass}" data-quest-id="${q.id}" disabled="${q.completed ? 'disabled' : ''}" style="color:${themeColor};border-color:${themeColor}88">${btnText}</button>
+                    </div>`;
+        }).join('');
+    }
+
+    // --- Ранги и ELO ---
+    function getRankByElo(elo) { let rank = RANKS[0]; for (let i=RANKS.length-1; i>=0; i--) if(elo >= RANKS[i].minElo) { rank = RANKS[i]; break; } return rank; }
+    function updateRankUI() { const rank = getRankByElo(currentElo); if(document.getElementById('currentRankDisplay')) document.getElementById('currentRankDisplay').innerText = rank.name; if(document.getElementById('rankNameDisplay')) document.getElementById('rankNameDisplay').innerText = `ELO: ${currentElo}`; if(document.getElementById('eloDisplay')) document.getElementById('eloDisplay').innerText = currentElo; const icon = document.getElementById('rankIconDisplay'); if(icon) icon.innerText = RANK_ICONS[rank.name] || '✦'; }
+    function renderRankTiers() { const container = document.getElementById('rankTiersList'); if(container) container.innerHTML = RANKS.map(r=>`<div class="tier-item"><span class="tier-name">${r.name}</span><span class="tier-time">≥ ${r.minElo} elo</span></div>`).join(''); applyThemeColor(); }
+    function addCoins(amount) { totalCoins += amount; localStorage.setItem('cs2_coins', totalCoins); updateBalanceUI(); }
+    function showToast(message, isGood = true) { let toast = document.createElement('div'); toast.className = 'toast-msg'; toast.style.background = isGood ? '#0a1a0a' : '#2a0a0a'; toast.style.borderColor = isGood ? '#2a8a4a' : '#aa3333'; toast.style.color = isGood ? '#88ffaa' : '#ff8888'; toast.innerText = message; document.body.appendChild(toast); setTimeout(() => toast.remove(), 1800); }
+    function showBalanceModal() { let modal = document.createElement('div'); modal.className = 'modal'; const themeColor = getThemeData(activeTheme).color; modal.innerHTML = `<div class="modal-content" style="border-color:${themeColor}"><p style="color:${themeColor}">earn coins by playing reaction</p><p style="font-size:1.2rem;color:${themeColor}">balance: ${totalCoins} coins</p><button class="modal-close" style="color:${themeColor};border-color:${themeColor}88">close</button></div>`; document.body.appendChild(modal); modal.querySelector('.modal-close').onclick = () => modal.remove(); playCustomSound('click'); }
+    function addElo(change) { if (!isCalibrated) return; let newElo = Math.max(0, currentElo + change); const oldRank = getRankByElo(currentElo); currentElo = newElo; updateRankUI(); saveRankData(); if (oldRank.name !== getRankByElo(currentElo).name) { showVignette('green',500); showRankUpModal(oldRank.name, getRankByElo(currentElo).name); } if(change !==0) showToast(change>0 ? `+${change} elo` : `${change} elo`, change>0); }
+    function showRankUpModal(oldRank, newRank) { let modal = document.createElement('div'); modal.className = 'modal'; const themeColor = getThemeData(activeTheme).color; modal.innerHTML = `<div class="modal-content" style="border-color:${themeColor}">
+<div style="font-size:3rem;color:${themeColor};margin-bottom:12px">${RANK_ICONS[newRank] || '➀︎'}</div>
+<p style="color:${themeColor}">RANK UP</p>
+<p style="color:${themeColor}">${oldRank} → ${newRank}</p>
+<button class="modal-close" style="color:${themeColor};border-color:${themeColor}88">continue</button></div>`; document.body.appendChild(modal); modal.querySelector('.modal-close').onclick = () => modal.remove(); playRankUpSound(); }
+    function processCalibration(reactionMs) { if(isCalibrated) return; calibrationGamesPlayed++; let left = Math.max(0,27-calibrationGamesPlayed); document.getElementById('calibrationGamesLeft') && (document.getElementById('calibrationGamesLeft').innerText = left); if(calibrationGamesPlayed >= 27){ isCalibrated=true; let avgReaction = lastReactions.length?lastReactions.reduce((a,b)=>a+b,0)/lastReactions.length:reactionMs; if(avgReaction<=120) currentElo=3800; else if(avgReaction<=160) currentElo=2800; else if(avgReaction<=200) currentElo=2000; else if(avgReaction<=250) currentElo=1300; else if(avgReaction<=350) currentElo=700; else currentElo=300; updateRankUI(); const calPanel = document.getElementById('calibrationPanel'); if(calPanel) calPanel.innerHTML = `<div class="stats-label">CALIBRATION COMPLETE</div><div class="stats-value">rank: ${getRankByElo(currentElo).name}</div>`; showCalibrationCompleteModal(); showVignette('green',600); } saveRankData(); }
+    function showCalibrationCompleteModal(){ let modal = document.createElement('div'); modal.className = 'modal'; const themeColor = getThemeData(activeTheme).color; modal.innerHTML = `<div class="modal-content" style="border-color:${themeColor}"><p style="color:${themeColor}">CALIBRATION COMPLETE</p><p style="color:${themeColor}">rank: ${getRankByElo(currentElo).name}</p><p style="color:${themeColor}">elo: ${currentElo}</p><button class="modal-close" style="color:${themeColor};border-color:${themeColor}88">continue</button></div>`; document.body.appendChild(modal); modal.querySelector('.modal-close').onclick = () => modal.remove(); playCustomSound('load_complete'); }
+    function saveRankData() { localStorage.setItem('cs2_elo', currentElo); localStorage.setItem('cs2_calibrated', isCalibrated); localStorage.setItem('cs2_calibration_games', calibrationGamesPlayed); localStorage.setItem('cs2_coins', totalCoins); }
+    function loadRankData() { currentElo = parseFloat(localStorage.getItem('cs2_elo')||0); isCalibrated = localStorage.getItem('cs2_calibrated') === 'true'; calibrationGamesPlayed = parseInt(localStorage.getItem('cs2_calibration_games')||0); totalCoins = parseInt(localStorage.getItem('cs2_coins')||0); updateBalanceUI(); if(!isCalibrated && calibrationGamesPlayed>=27) isCalibrated=true; updateRankUI(); if(!isCalibrated && document.getElementById('calibrationGamesLeft')) document.getElementById('calibrationGamesLeft').innerText = Math.max(0,27-calibrationGamesPlayed); else if(isCalibrated && document.getElementById('calibrationPanel')) document.getElementById('calibrationPanel').innerHTML = `<div class="stats-label">CALIBRATION COMPLETE</div><div class="stats-value">rank: ${getRankByElo(currentElo).name}</div>`; }
+    function showVignette(color, durationMs=300){ const app = document.getElementById('appRoot'); if(app){ app.classList.add(`vignette-${color}`); setTimeout(()=>app.classList.remove(`vignette-${color}`), durationMs); } }
+    // --- Игровая логика ---
+function getDelayRange(difficulty){ 
+    if(difficulty === 'easy') return {min:300,max:800}; 
+    if(difficulty === 'hardcore') return {min:1300,max:2600}; 
+    return {min:550,max:2400}; 
+}
+function getRandomDelayForRanked(){
+    const difficulties = ['easy', 'normal', 'hardcore'];
+    const randomDiff = difficulties[Math.floor(Math.random() * difficulties.length)];
+    return getDelayRange(randomDiff);
+}
+function killGameTimer(){ if(gameTimer){ clearTimeout(gameTimer); gameTimer=null; } }
+function resetGameUI(){ killGameTimer(); gamePhase='idle'; const zone = document.getElementById('reactionZone'); if(zone){ zone.classList.remove('red','green','red-flash'); document.getElementById('zoneMsg').innerText='click to start'; } document.getElementById('resultArea')?.classList.add('hidden'); if(document.getElementById('resultDisplay')) document.getElementById('resultDisplay').classList.remove('glow'); }
+function startTrainingCycle(){ 
+    if(!isTrainingActive) return; 
+    resetGameUI(); 
+    gamePhase='waiting'; 
+    waitingStartTimestamp=performance.now(); 
+    const zone = document.getElementById('reactionZone'); 
+    if(zone){ zone.classList.add('red'); zone.classList.remove('green'); document.getElementById('zoneMsg').innerText='wait for green...'; } 
+    let range = isRankedMode ? getRandomDelayForRanked() : getDelayRange(currentDifficulty);
+    const delay = Math.random()*(range.max-range.min)+range.min; 
+    gameTimer = setTimeout(()=>{ 
+        if(gamePhase==='waiting' && isTrainingActive){ 
+            gamePhase='measuring'; 
+            greenTimestamp=performance.now(); 
+            if(zone){ zone.classList.remove('red'); zone.classList.add('green'); document.getElementById('zoneMsg').innerText='CLICK NOW!'; } 
+            gameTimer=null; 
+        } 
+    }, delay); 
+}
+function getComment(ms){ if(ms<=80) return "SUPERHUMAN"; if(ms<=100) return "CYBERNETIC"; if(ms<=120) return "LEGEND"; if(ms<=140) return "LIGHTNING"; if(ms<=160) return "ELITE"; if(ms<=190) return "PRO"; if(ms<=230) return "SOLID"; if(ms<=280) return "NORMAL"; if(ms<=350) return "SLOW"; if(ms<=500) return "SNAIL"; return "ASLEEP"; }
+function checkAndSaveNewRecord(ms){ let newBest = false; if(bestTime===null || ms<bestTime){ bestTime=ms; newBest=true; localStorage.setItem('cs2_best_final', bestTime); document.getElementById('pbMain')&&(document.getElementById('pbMain').innerText=bestTime.toFixed(2)); } let d=new Date(); let ds=`${d.getDate()}.${d.getMonth()+1}.${d.getFullYear().toString().slice(-2)} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`; personalRecords.unshift({time:ms,date:ds}); if(personalRecords.length>15) personalRecords.pop(); localStorage.setItem('cs2_personal_final', JSON.stringify(personalRecords)); renderPersonal(); lastReactions.unshift(ms); if(lastReactions.length>5) lastReactions.pop(); localStorage.setItem('cs2_last_reactions',JSON.stringify(lastReactions)); updateAvgUI(); return {isNewPersonal:newBest, finalMs:ms}; }
+function updateAvgUI(){ const span=document.getElementById('avgReactionSpan'); if(span) span.innerText = lastReactions.length ? (lastReactions.reduce((a,b)=>a+b,0)/lastReactions.length).toFixed(1) : '---'; }
+function renderPersonal(){ const c=document.getElementById('personalList'); if(!c) return; const themeColor = getThemeData(activeTheme).color; if(!personalRecords.length){ c.innerHTML=`<div class="rank-row"><span class="rank-col-rank" style="color:${themeColor};text-shadow:0 0 8px ${themeColor}">-</span><span class="rank-col-name" style="color:${themeColor};text-shadow:0 0 8px ${themeColor}">no records</span><span class="rank-col-time" style="color:${themeColor};text-shadow:0 0 8px ${themeColor}">---</span></div>`; applyThemeColor(); return; } c.innerHTML=personalRecords.slice(0,10).map((r,i)=>`<div class="rank-row"><span class="rank-col-rank" style="color:${themeColor};text-shadow:0 0 8px ${themeColor}">${i+1}</span><span class="rank-col-name" style="color:${themeColor};text-shadow:0 0 8px ${themeColor}">${r.date}</span><span class="rank-col-time" style="color:${themeColor};text-shadow:0 0 8px ${themeColor}">${r.time.toFixed(2)} ms</span></div>`).join(''); applyThemeColor(); }
+function getEloChangeForReaction(ms) { 
+if(ms <= 120) return 30; 
+if(ms <= 160) return 15; 
+if(ms <= 250) return 10; 
+return 5; 
+}
+function getCoinsForReaction(ms){
+if(currentDifficulty === 'easy') return Math.floor(Math.random()*5)+1;
+if(currentDifficulty === 'hardcore') return Math.floor(Math.random()*11)+5;
+return Math.floor(Math.random()*8)+3;
+}
+function onZoneClick(){ const zone=document.getElementById('reactionZone'); const msg=document.getElementById('zoneMsg'); if(!zone||!msg) return; zone.classList.add('click-feedback'); setTimeout(()=>zone.classList.remove('click-feedback'),80); if(!isTrainingActive){ playCustomSound('click'); isTrainingActive=true; startTrainingCycle(); return; } if(gamePhase==='waiting'){ playCustomSound('error'); killGameTimer(); zone.classList.add('red-flash'); setTimeout(()=>zone.classList.remove('red-flash'),100); msg.innerText='too early | click again'; gamePhase='idle'; isTrainingActive=false; showVignette('red',200);  setTimeout(()=>{ if(msg.innerText==='too early | click again'){ zone.classList.remove('red','green','red-flash'); msg.innerText='click to start'; gamePhase='idle'; } },700); return; } if(gamePhase==='measuring'){ let reaction = performance.now()-greenTimestamp; if(reaction<0) reaction=0; const {isNewPersonal,finalMs}=checkAndSaveNewRecord(reaction); incrementGameCounter(); if(isRankedMode){ if(isCalibrated){ let change = getEloChangeForReaction(finalMs); if(change > 0) addElo(change); } else processCalibration(finalMs); } else { addCoins(getCoinsForReaction(finalMs)); showToast(`+${getCoinsForReaction(finalMs)} coins`, true); } playCustomSound('gunshot'); if(navigator.vibrate) navigator.vibrate(30); showVignette('green',200); const comment=getComment(finalMs); zone.classList.remove('green'); msg.innerText=comment; gamePhase='finished'; isTrainingActive=false; killGameTimer(); const resArea=document.getElementById('resultArea'); const resDisplay=document.getElementById('resultDisplay'); if(resArea && resDisplay){ const themeColor = getThemeData(activeTheme).color; resDisplay.style.color = themeColor; resDisplay.style.borderColor = themeColor; resDisplay.style.textShadow = `0 0 12px ${themeColor}`; resDisplay.innerText=`${finalMs.toFixed(2)} ms`+(isNewPersonal?' -- NEW RECORD!':''); if(isNewPersonal){ resDisplay.classList.add('glow'); setTimeout(()=>resDisplay.classList.remove('glow'),400); } resArea.classList.remove('hidden'); } setTimeout(()=>{ if(msg.innerText===comment && !isTrainingActive){ msg.innerText='click to start'; gamePhase='idle'; zone.classList.remove('green','red'); } },2000); return; } }
+function attachGameEvents(){ const zone=document.getElementById('reactionZone'); if(zone) zone.onclick=onZoneClick; resetGameUI(); isTrainingActive=false; gamePhase='idle'; }
+function killAllTimers(){ killGameTimer(); const zone=document.getElementById('reactionZone'); if(zone) zone.classList.remove('red','green','red-flash'); gamePhase='idle'; isTrainingActive=false; }
+
+// --- Навигация ---
+function showMain(){ const topBar=document.querySelector('.top-bar'); if(topBar) topBar.style.display='grid'; killAllTimers(); document.getElementById('mainMenuBlock').classList.remove('hidden'); document.getElementById('statsBlock').classList.add('hidden'); document.getElementById('trainingBlock').classList.add('hidden'); document.getElementById('rankSystemBlock')?.classList.add('hidden'); document.getElementById('shopBlock')?.classList.add('hidden'); document.getElementById('questsBlock')?.classList.add('hidden'); isRankedMode=false; }
+function showStats(){ const topBar=document.querySelector('.top-bar'); if(topBar) topBar.style.display='none'; killAllTimers(); document.getElementById('mainMenuBlock').classList.add('hidden'); document.getElementById('statsBlock').classList.remove('hidden'); document.getElementById('trainingBlock').classList.add('hidden'); document.getElementById('rankSystemBlock')?.classList.add('hidden'); document.getElementById('questsBlock')?.classList.add('hidden'); renderPersonal(); updateAvgUI(); isRankedMode=false; }
+function showTraining(isRanked=false){ 
+killAllTimers(); 
+isRankedMode=isRanked; 
+document.getElementById('mainMenuBlock').classList.add('hidden'); 
+document.getElementById('statsBlock').classList.add('hidden'); 
+document.getElementById('trainingBlock').classList.remove('hidden'); 
+document.getElementById('rankSystemBlock')?.classList.add('hidden'); 
+document.getElementById('questsBlock')?.classList.add('hidden'); 
+document.getElementById('shopBlock')?.classList.add('hidden'); 
+attachGameEvents(); 
+isTrainingActive=false; 
+gamePhase='idle'; 
+const msgDiv=document.getElementById('zoneMsg'); 
+if(msgDiv) msgDiv.innerText=isRankedMode?'RANKED MODE - click to start':'click to start'; 
+document.getElementById('resultArea')?.classList.add('hidden'); 
+
+const diffSelector = document.getElementById('difficultySelector');
+if(diffSelector){
+    diffSelector.style.display = isRankedMode ? 'none' : 'flex';
+}
+
+const topBar = document.querySelector('.top-bar');
+if(topBar){
+    topBar.style.display = 'none';
+}
+
+if(isRankedMode && !isCalibrated) showToast(`Calibration: ${Math.max(0,27-calibrationGamesPlayed)} games left`,true); 
+}
+function showRankSystem(){ const topBar=document.querySelector('.top-bar'); if(topBar) topBar.style.display='none'; killAllTimers(); document.getElementById('mainMenuBlock').classList.add('hidden'); document.getElementById('statsBlock').classList.add('hidden'); document.getElementById('trainingBlock').classList.add('hidden'); document.getElementById('rankSystemBlock')?.classList.remove('hidden'); document.getElementById('shopBlock')?.classList.add('hidden'); document.getElementById('questsBlock')?.classList.add('hidden'); updateRankUI(); renderRankTiers(); if(!isCalibrated && document.getElementById('calibrationGamesLeft')) document.getElementById('calibrationGamesLeft').innerText = Math.max(0,27-calibrationGamesPlayed); isRankedMode=false; }
+function exitTraining(){ playCustomSound('click'); killAllTimers(); showMain(); }
+function renderShop() {
+    const grid = document.getElementById('shopGrid');
+    if(!grid) return;
+    const themeColor = getThemeData(activeTheme).color;
+    grid.innerHTML = SHOP_COLORS.map(item=>{
+        const owned = ownedThemes.includes(item.id);
+        const active = activeTheme === item.id;
+        return `<div class="shop-item"><div class="shop-color-preview" style="background:${item.color}"></div><div class="shop-name" style="color:${item.color}">${item.name}</div><div class="shop-price" style="color:${themeColor}">${item.price === 0 ? 'DEFAULT' : item.price + ' COINS'}</div><button class="shop-btn" onclick="window.handleThemeAction('${item.id}')" style="color:${themeColor};border-color:${themeColor}88">${active ? 'APPLIED' : owned ? 'APPLY' : 'BUY'}</button></div>`;
+    }).join('');
+}
+window.handleThemeAction = function(id){
+    const item = getThemeData(id);
+    if(!ownedThemes.includes(id)){
+        if(totalCoins < item.price){ showToast('not enough coins', false); playCustomSound('error'); return; }
+        totalCoins -= item.price; ownedThemes.push(id); localStorage.setItem('cs2_coins', totalCoins); localStorage.setItem('cs2_owned_themes', JSON.stringify(ownedThemes)); showToast(`purchased: ${item.name}`, true); updateBalanceUI();
+    }
+    activeTheme = id; localStorage.setItem('cs2_active_theme', activeTheme); applyThemeColor(); renderShop(); playCustomSound('click');
+};
+function showShop(){ const topBar=document.querySelector('.top-bar'); if(topBar) topBar.style.display='none';  killAllTimers(); document.getElementById('mainMenuBlock').classList.add('hidden'); document.getElementById('statsBlock').classList.add('hidden'); document.getElementById('trainingBlock').classList.add('hidden'); if(document.getElementById('rankSystemBlock')) document.getElementById('rankSystemBlock').classList.add('hidden'); document.getElementById('shopBlock').classList.remove('hidden'); document.getElementById('questsBlock')?.classList.add('hidden'); renderShop(); }
+function showQuests(){ const topBar=document.querySelector('.top-bar'); if(topBar) topBar.style.display='none';  killAllTimers(); document.getElementById('mainMenuBlock').classList.add('hidden'); document.getElementById('statsBlock').classList.add('hidden'); document.getElementById('trainingBlock').classList.add('hidden'); document.getElementById('rankSystemBlock')?.classList.add('hidden'); document.getElementById('shopBlock')?.classList.add('hidden'); document.getElementById('questsBlock')?.classList.remove('hidden'); renderQuests(); applyThemeColor(); }
+    // --- Полное применение цвета (исправлено) ---
+    function applyThemeColor() {
+        const themeColor = getThemeData(activeTheme).color;
+        document.documentElement.style.setProperty('--theme-color', themeColor);
+
+        // Кнопки сложности (активные)
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            if(btn.classList.contains('active')) {
+                btn.style.border = `1px solid ${themeColor}`;
+                btn.style.color = themeColor;
+                btn.style.background = '#111';
+                btn.style.boxShadow = 'none';
+            } else {
+                btn.style.border = '1px solid #3a3a3a';
+                btn.style.color = '#aaa';
+                btn.style.boxShadow = 'none';
+            }
+        });
+
+        // Заголовок H1
+        const h1 = document.querySelector('h1');
+        if(h1) {
+            h1.style.borderBottom = `2px solid ${themeColor}`;
+            h1.style.textShadow = `0 0 12px ${themeColor}`;
+            h1.style.background = `linear-gradient(120deg,#ffffff,${themeColor})`;
+            h1.style.webkitBackgroundClip = 'text';
+            h1.style.backgroundClip = 'text';
+        }
+
+        // Основные блоки
+        document.querySelectorAll('.best-panel, .stats-panel, .rank-progress, .rank-table, .tier-panel, .modal-content, .calibration-info, .game-zone, .result-block, .shop-item, .shop-grid, #rankTiersList, .quests-grid, .quest-item, .balance-display, .top-bar').forEach(el => { if(el) { el.style.borderColor = themeColor; el.style.boxShadow = `0 0 12px ${themeColor}22`; } });
+        document.querySelectorAll('.rank-header, .tier-item, .calibration-info, .quest-item').forEach(el => { if(el) el.style.borderLeftColor = themeColor; });
+        
+        // Тексты и метки
+        document.querySelectorAll('.best-label, .best-digits, .stats-label, .stats-value, .rank-header, .rank-col-time, .tier-name, .tier-time, .rank-name-display, .rank-row, .rank-header-row, .shop-price, .footer-note, .author-line, .rank-col-name, .rank-col-rank, .tier-title, #eloDisplay, #currentRankDisplay, #rankNameDisplay, #calibrationGamesLeft, #rankTiersList, #personalList, .quest-name, .quest-desc, .quest-reward, .quest-status, .balance-label, .balance-value, .rank-progress span, .stats-panel small, .best-digits small, .modal-content p, .shop-name, .ranked-badge, .sub').forEach(el => { if(el) { el.style.color = themeColor; el.style.textShadow = `0 0 10px ${themeColor}`; } });
+        
+        // Спецэффекты
+        document.querySelectorAll('.best-digits, .stats-value, #currentRankDisplay, .rank-icon-display, #pbMain, .quest-progress-fill').forEach(el => { if(el) el.style.textShadow = `0 0 14px ${themeColor}`; });
+        document.querySelectorAll('.rank-icon-display').forEach(el => { el.style.color = themeColor; el.style.filter = `drop-shadow(0 0 12px ${themeColor})`; });
+        
+        // Тени
+        document.querySelectorAll('.rank-table, .tier-item, .stats-panel, .rank-progress, .calibration-info, .best-panel, .quest-item, .balance-display').forEach(el => { if(el) el.style.boxShadow = `0 0 14px ${themeColor}33`; });
+        
+        // Активные состояния
+        document.querySelectorAll('.btn:active, .sound-toggle:active, .balance-display:active, .menu-btn:active, .diff-btn:active, .shop-btn:active, .quest-btn:active').forEach(el => { el.style.borderColor = themeColor; el.style.color = themeColor; });
+        
+        // Базовые кнопки
+        document.querySelectorAll('.menu-btn, .btn, .sound-toggle, .balance-display, .diff-btn, .shop-btn, .quest-btn').forEach(el => { el.style.borderColor = `${themeColor}88`; el.style.color = themeColor; el.style.boxShadow = 'none'; });
+        
+        // Доп стили
+        document.querySelectorAll('.rank-col-time, .tier-time, .shop-price').forEach(el => { el.style.textShadow = `0 0 8px ${themeColor}`; });
+        document.querySelectorAll('.shop-btn, .quest-btn').forEach(el => { if(el) { el.style.color = themeColor; el.style.textShadow = `0 0 10px ${themeColor}`; if(el.classList && el.classList.contains('completed')) { el.style.borderColor = themeColor; el.style.background = '#1a3a1a'; } } });
+        
+        const resultDisplay = document.getElementById('resultDisplay');
+        if(resultDisplay) { resultDisplay.style.color = themeColor; resultDisplay.style.borderColor = themeColor; resultDisplay.style.textShadow = `0 0 12px ${themeColor}`; }
+        
+        renderQuests();
+    }
+
+    // --- Загрузка и инициализация ---
+    function loadData(){ 
+        let bt=localStorage.getItem('cs2_best_final'); if(bt) bestTime=parseFloat(bt); 
+        let pr=localStorage.getItem('cs2_personal_final'); if(pr) try{personalRecords=JSON.parse(pr);}catch(e){} 
+        let diff=localStorage.getItem('cs2_difficulty'); if(diff) currentDifficulty=diff; 
+        let lr=localStorage.getItem('cs2_last_reactions'); if(lr) try{lastReactions=JSON.parse(lr);}catch(e){lastReactions=[];} 
+        let sound=localStorage.getItem('cs2_sound_enabled'); if(sound!==null) soundEnabled=sound==='true'; 
+        updateSoundButton(); if(bestTime!==null && document.getElementById('pbMain')) document.getElementById('pbMain').innerText=bestTime.toFixed(2); 
+        renderPersonal(); updateDifficultyUI(); updateAvgUI(); loadRankData(); renderRankTiers(); loadQuests(); loadTotalGames(); updateBalanceUI(); 
+        applyThemeColor(); 
+    }
+    function updateSoundButton(){ const btn=document.getElementById('soundToggle'); if(btn) btn.innerHTML = soundEnabled ? "SOUND ON" : "SOUND OFF"; }
+    function toggleSound(){ soundEnabled=!soundEnabled; updateSoundButton(); localStorage.setItem('cs2_sound_enabled',soundEnabled); if(soundEnabled && audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }
+    function updateDifficultyUI(){ 
+        document.querySelectorAll('.diff-btn').forEach(btn=>{ 
+            if(btn.dataset.diff===currentDifficulty) btn.classList.add('active'); 
+            else btn.classList.remove('active'); 
+        }); 
+        applyThemeColor(); 
+    }
+    
+    // --- Обработчики событий ---
+    document.querySelectorAll('.diff-btn').forEach(btn=>{ 
+        btn.onclick = ()=>{ 
+            if(!isRankedMode && document.getElementById('trainingBlock') && !document.getElementById('trainingBlock').classList.contains('hidden')){
+                if(btn.dataset.diff!==currentDifficulty){ 
+                    playCustomSound('difficulty'); 
+                    currentDifficulty=btn.dataset.diff; 
+                    localStorage.setItem('cs2_difficulty',currentDifficulty); 
+                    updateDifficultyUI(); 
+                    showToast(`Difficulty: ${currentDifficulty.toUpperCase()}`, true);
+                } 
+            }
+        }; 
+    });
+    document.getElementById('toTraining').onclick = ()=>{ playCustomSound('click'); showTraining(false); };
+    document.getElementById('toRankedGame').onclick = ()=>{ playCustomSound('click'); showTraining(true); };
+    document.getElementById('toStats').onclick = ()=>{ playCustomSound('click'); showStats(); };
+    document.getElementById('toRankSystem').onclick = ()=>{ playCustomSound('click'); showRankSystem(); };
+    document.getElementById('toShop').onclick = ()=>{ playCustomSound('click'); showShop(); };
+    document.getElementById('toQuests').onclick = ()=>{ playCustomSound('click'); showQuests(); };
+    document.getElementById('backToMainFromShop').onclick = ()=>{ playCustomSound('click'); showMain(); };
+    document.getElementById('backToMain').onclick = ()=>{ playCustomSound('click'); showMain(); };
+    document.getElementById('backToMainFromRank').onclick = ()=>{ playCustomSound('click'); showMain(); };
+    document.getElementById('backToMainFromQuests').onclick = ()=>{ playCustomSound('click'); showMain(); };
+    document.getElementById('exitDrill').onclick = exitTraining;
+    document.getElementById('soundToggle').onclick = toggleSound;
+    document.getElementById('balanceDisplay').onclick = showBalanceModal;
+    
+    let installPrompt=null;
+    window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); installPrompt=e; const pwaContainer=document.getElementById('pwaContainer'); if(pwaContainer) pwaContainer.style.display='block'; const pwaBtn=document.getElementById('pwaBtn'); if(pwaBtn) pwaBtn.onclick=()=>{ playCustomSound('click'); if(installPrompt){ installPrompt.prompt(); installPrompt.userChoice.then(()=>{ installPrompt=null; if(pwaContainer) pwaContainer.style.display='none'; }); } }; });
+    document.body.addEventListener('click',()=>{ if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); },{once:true});
+    
+    loadData();
+});
+</script>
+</body>
+</html>
